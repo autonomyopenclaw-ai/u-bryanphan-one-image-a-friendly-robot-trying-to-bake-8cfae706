@@ -11,6 +11,34 @@ from PIL import Image, ImageDraw, ImageFilter
 WIDTH = 1024
 HEIGHT = 1024
 
+def draw_flour_on_body(img, cx, cy, r, seed=1):
+    """Lightly dust flour on the robot's rounded surfaces."""
+    overlay = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    d = ImageDraw.Draw(overlay)
+    rng = random.Random(seed)
+    for _ in range(45):
+        px = cx + rng.randint(-r, r)
+        py = cy + rng.randint(-r // 2, r // 2)
+        pr = rng.randint(3, 9)
+        a = rng.randint(50, 140)
+        d.ellipse([px - pr, py - pr, px + pr, py + pr], fill=(255, 255, 255, a))
+    img.paste(Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB"), (0, 0))
+    return img
+
+
+def draw_flour_sack(img):
+    """A little flour sack beside the robot on the counter."""
+    overlay = Image.new("RGBA", (WIDTH, HEIGHT), (0, 0, 0, 0))
+    d = ImageDraw.Draw(overlay)
+    cx = WIDTH // 2
+    cy = int(HEIGHT * 0.80)
+    d.rounded_rectangle([cx - 80, cy - 40, cx + 80, cy + 55], radius=20, fill=(250, 250, 240), outline=(200, 200, 190), width=4)
+    d.line([(cx - 60, cy - 5), (cx + 60, cy - 5)], fill=(200, 200, 190), width=5)
+    d.text((cx - 40, cy - 22), "FLOUR", fill=(120, 120, 110))
+    img.paste(Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB"), (0, 0))
+    return img
+
+
 def build_background():
     """Warm cozy kitchen background with a soft vignette."""
     img = Image.new("RGB", (WIDTH, HEIGHT), (245, 230, 210))
@@ -209,8 +237,11 @@ def main():
 
     img = build_background()
     img = draw_robot(img)
+    draw_flour_on_body(img, WIDTH // 2, int(HEIGHT * 0.56), 260, seed=1)
+    draw_flour_on_body(img, WIDTH // 2, int(HEIGHT * 0.38) - 40, 180, seed=2)
     img = draw_bread(img)
     img = add_flour_cloud(img)
+    img = draw_flour_sack(img)
 
     out_path = os.path.join(out_dir, "entry.png")
     img.save(out_path, "PNG", optimize=True)
